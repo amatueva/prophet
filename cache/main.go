@@ -36,8 +36,14 @@ func (c *MemCache) Get(key string) (interface{}, bool) {
 }
 
 func (c *MemCache) Set(key string, value interface{}, ttl time.Duration) {
-	return
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.data[key] = &ValueWithTTL{Value: value, ExpiresAt: time.Now().Add(ttl)}
 }
 func (c *MemCache) Delete(key string) {
-	return
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	delete(c.data, key)
 }
