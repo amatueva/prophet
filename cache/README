@@ -1,0 +1,51 @@
+# Task 1: Cache with Interface Abstraction
+
+**Time:** 30-45 min  
+**Concepts:** Interfaces, basic concurrency
+
+## Overview
+
+Implement a simple in-memory cache system with the following requirements:
+
+## Interface
+
+```go
+type Cache interface {
+    Get(key string) (interface{}, bool)
+    Set(key string, value interface{}, ttl time.Duration)
+    Delete(key string)
+}
+```
+
+## Requirements
+
+- Implement a thread-safe cache that respects TTL
+- Add a background goroutine that cleans up expired entries
+- Support graceful shutdown
+
+_____________________________________________________________
+
+# Solution:
+
+1. Cache model.
+
+```
+type Cache struct {
+	data map[string]struct
+	mutex *sync.Mutex
+}
+```
+
+where struct contains mutex for concurrency safety, ttl, timestamp and actual value.
+
+2. Concurrency.
+
+- Required as at least one long-lived background process will be running.
+- Need to handle SIGTERM, SIGINT. Need to check context cancellation in my go routines.
+- I am going to use simple built-in golang concurrency patterns due to time constraints.
+
+3. Cleanup.
+
+- With this data model cleanup process visits every key in the cache -> time complexity will be O(n)
+- Going to use ticker from time pkg.
+- Interval here depends whether we value CPU over Memory but since I don't have clear reqs - will set to 500ms to start.
