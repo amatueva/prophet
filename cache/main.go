@@ -2,10 +2,13 @@ package main
 
 import (
 	"context"
+	"os"
+	"os/signal"
 	"sync"
+	"syscall"
 	"time"
 
-	"google.golang.org/appengine/log"
+	"log"
 )
 
 type Cache interface {
@@ -57,17 +60,46 @@ func cleanupProcess(ctx context.Context, c *MemCache) {
 	for {
 		select {
 		case <-ctx.Done():
-			log.Infof("context canceled, exit cleanup")
+			log.Printf("context canceled, exit cleanup")
 			ticker.Stop()
 			return
 		case <-ticker.C:
 			c.mu.Lock()
 			for key, val := range c.data {
 				if time.Now().After(val.ExpiresAt) {
+					log.Printf("cleaning up key - ", key)
 					delete(c.data, key)
 				}
 			}
 			c.mu.Unlock()
 		}
 	}
+}
+
+func main() {
+	ctx, cancel := context.WithCancel(context.Background())
+	sigs := make(chan os.Signal, 1)
+	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
+
+	cache := &MemCache{
+		data: make(map[string]*ValueWithTTL),
+		mu:   &sync.Mutex{},
+	}
+	cache.Set("someKey", "someValue", time.Millisecond*10)
+	cache.Set("someOtherKey", "someOtherValue", time.Second*1)
+	go cleanupProcess(ctx, cache)
+	key1, key1Exist := cache.Get("someKey")
+	key2, key2Exist := cache.Get("someOtherKey")
+
+	if key1Exist {
+		log.Printf("value - %v", key1)
+	}
+
+	if key2Exist {
+		log.Printf("value - %v", key2)
+
+	}
+
+	<-sigs
+	cancel()
 }
