@@ -1,8 +1,11 @@
 package main
 
 import (
+	"context"
 	"sync"
 	"time"
+
+	"google.golang.org/appengine/log"
 )
 
 type Cache interface {
@@ -46,4 +49,25 @@ func (c *MemCache) Delete(key string) {
 	defer c.mu.Unlock()
 
 	delete(c.data, key)
+}
+
+func cleanupProcess(ctx context.Context, c *MemCache) {
+	ticker := time.NewTicker(500 * time.Millisecond)
+
+	for {
+		select {
+		case <-ctx.Done():
+			log.Infof("context canceled, exit cleanup")
+			ticker.Stop()
+			return
+		case <-ticker.C:
+			c.mu.Lock()
+			for key, val := range c.data {
+				if time.Now().After(val.ExpiresAt) {
+					delete(c.data, key)
+				}
+			}
+			c.mu.Unlock()
+		}
+	}
 }
