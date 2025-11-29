@@ -1,0 +1,27 @@
+# Task 4: Fan-Out/Fan-In Pipeline (60 min)
+
+**Concepts:** Advanced channels, contexts, pipeline patterns
+
+Implement a data processing pipeline:
+
+```go
+func Process(ctx context.Context, input <-chan int, workers int) (<-chan Result, <-chan error)
+```
+
+## Requirements
+
+- Fan out work to multiple goroutines
+- Each worker processes input (e.g., simulated slow operation)
+- Fan in results to a single output channel
+- Separate error channel for failures
+- Respect context cancellation at all stages
+- Ensure no goroutine leaks
+
+__________________________________________________________
+
+# Solution
+
+1. Have 3 channels - input, result and error. If those are buffered or not - unclear. I might start with buffered channels == number of workers for a start. Unbuffered chans might be too slow, too buffered - might be harderer to debug while I'm coding.
+2. Context cancellation should be handled at all stages (especially in places where workers block - on sending signal to a channel) - then no goroutine leaks.
+3. Make sure I don't exit function before the job is done.
+4. Closing channels - should be done if I am using `range chan`. Only sender can close the channel if it's clear that no more signals will be send (input channel is called by `Process` func caller, result and error channels can be closed when workers are done - have to use waitgroup/errgroup for this)
