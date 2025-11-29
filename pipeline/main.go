@@ -20,7 +20,10 @@ func (w *Worker) Run(ctx context.Context, input <-chan int, result chan<- Result
 		select {
 		case <-ctx.Done():
 			return
-		case i := <-input:
+		case i, ok := <-input:
+			if !ok {
+				return
+			}
 			// simulate slow work with random errors
 			if rand.Intn(5)%2 == 0 {
 				select {
@@ -106,12 +109,14 @@ func main() {
 		case result, ok := <-resultChan:
 			if !ok {
 				resultChanClosedAndDrained = true
+				resultChan = nil
 				continue
 			}
 			fmt.Println("doing something with the result - ", result)
 		case errorResult, ok := <-errChan:
 			if !ok {
 				errChanClosedAndDrained = true
+				errChan = nil
 				continue
 			}
 			fmt.Println("doing something with the error", errorResult)
