@@ -1,0 +1,29 @@
+# Task 3: HTTP Client with Retry Logic (45-60 min)
+
+**Concepts:** Context, interfaces, real-world patterns
+
+Create a configurable HTTP client wrapper:
+
+```go
+type HTTPClient interface {
+    Do(req *http.Request) (*http.Response, error)
+}
+
+type RetryClient struct {
+    // wraps HTTPClient with retry logic
+}
+```
+
+## Requirements
+
+- Retry failed requests with exponential backoff
+- Respect context deadlines and cancellation
+- Only retry on specific status codes (e.g., 429, 500-504)
+- Allow injection of custom HTTPClient (for testing)
+- Track and return attempt count
+
+__________________________________________________________
+
+1. "Respect context deadlines and cancellation" - this is essentially one and the same check.
+2. Number of max retries is not mentioned so not going to make it a config.
+3. "Track and return attempt count" - since it's not specified on which lvl it should be tracked - I'll assume all methods of RetryClient should return it as integer.
