@@ -1,0 +1,57 @@
+# Task 5: Rate Limiter (60+ min)
+
+**Concepts:** All of the above + time-based patterns
+
+## Overview
+
+Implement a token bucket rate limiter:
+
+```go
+type RateLimiter interface {
+    Allow(ctx context.Context) error
+    Wait(ctx context.Context) error
+}
+```
+
+## Requirements
+
+- Token bucket algorithm with configurable rate
+- `Allow()` returns immediately (non-blocking check)
+- `Wait()` blocks until token available or context cancelled
+- Thread-safe for concurrent callers
+- Support burst capacity
+
+__________________________________________________________
+
+1. I'll keep token bucket in-memory as global variable protected by mutex.
+2. Will need a ticker that refills token but doesn't allow it to overflow.
+3. "Support burst capacity" - not sure what this mean, I thought token bucket supports bursts by design.
+4. Initial design could be something like this:
+
+```
+type TokenBucket struct {
+	Mu         sync.Mutex
+	Tokens     int
+	Capacity   int
+	RefillRate int
+	Ticker     time.Ticker
+	TickerInterval time.Duration
+}
+
+// Allow checks if there are buckets avaiable and returns error if
+func (tb *TokenBucket) Allow(ctx context.Context) error { return nil }
+
+// Wait blocks will bucket has tokens
+func (tb *TokenBucket) Wait(ctx context.Context) error { return nil }
+
+func (tb *TokenBucket) refillTokens(ctx context.Context) {
+	// start ticker, use mutexes, refill bucket at refill rate
+	// check context, exit if cancelled
+}
+
+func ProcessRequest(ctx context.Context) {
+	// create bucket, kick off ticker
+	// call allow() if it returns error - call wait() and it will block till tokens will be available
+	// next line - process request
+}
+```
