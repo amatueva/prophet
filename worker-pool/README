@@ -1,0 +1,30 @@
+# Task 2: Worker Pool with Channels (45-60 min)
+
+**Concepts:** Channels, goroutines, error handling
+
+Build a worker pool that processes jobs concurrently:
+
+```go
+type Job interface {
+    Execute(ctx context.Context) error
+}
+
+type WorkerPool struct {
+    // implementation
+}
+```
+
+## Requirements
+
+- Accept a configurable number of workers
+- Process jobs from an input channel
+- Collect and return all errors
+- Support graceful shutdown when all jobs complete
+- Handle context cancellation mid-processing
+
+__________________________________________________________
+
+1. Worker Pool struct has minimum attributes of input channel that contains jobs.
+2. WP supposed to iterate through jobs kicking off a worker per job. Configurable number of workers - does it mean max amount of workers running at one point in time?
+3. WP also has error chan as an attribute. Workers post errors to the channel. WP returns all errors (should it return errChan or slice of errors?)
+4. Context cancellation needs to be handled on every stage, on every blocking (for example, when workers sends errors, when WP receives input)
